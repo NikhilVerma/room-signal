@@ -57,6 +57,13 @@ type Playback = {
 type DemoState = {
   version: number;
   label: string;
+  configuration: {
+    preset: Preset;
+    source: Vec3;
+    head: { position: Vec3; yaw: number };
+    hrtfProfile: string;
+    rayCount: number;
+  };
   paths: AcousticPath[];
   sampledRays: Array<{ points: Vec3[] }>;
   stats: { captures: number; rt60: number };
@@ -127,8 +134,8 @@ const HRTF_PROFILES = [
 
 const DEFAULT_SOURCE: Device = { x: 1.4, y: 6.2, z: 1.4, yaw: 0 };
 const DEFAULT_RECEIVERS: Record<Channel, Device> = {
-  L: { x: 6.25, y: 4.28, z: 1.4, yaw: 180 },
-  R: { x: 6.35, y: 4.12, z: 1.4, yaw: 180 },
+  L: { x: 6.25, y: 4.28, z: 1.4, yaw: 90 },
+  R: { x: 6.35, y: 4.12, z: 1.4, yaw: 90 },
 };
 
 const HALF_EAR_SPACING_METRES = 0.09;
@@ -1328,6 +1335,13 @@ export default function RoomSimulator() {
           tailResponse.arrayBuffer(),
         ]);
         if (controller.signal.aborted || userSelectedAudioRef.current) return;
+        if (
+          demo.version !== 3 ||
+          demo.configuration.preset !== "u-corridor" ||
+          demo.configuration.head.yaw !== DEFAULT_RECEIVERS.L.yaw
+        ) {
+          throw new Error("The built-in render does not match the current room preset");
+        }
         const demoAudio = new File([sourceBlob], "Echo pulse · built-in demo.wav", {
           type: "audio/wav",
         });

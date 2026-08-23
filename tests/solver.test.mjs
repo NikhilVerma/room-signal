@@ -229,7 +229,15 @@ test("the first-run experiment ships with playable audio and traced state", asyn
     tails.slice(48_000),
     "headphone tail must preserve separate left- and right-ear captures",
   );
-  assert.equal(state.version, 2);
+  assert.equal(state.version, 3);
+  assert.equal(state.configuration.preset, "u-corridor");
+  assert.deepEqual(state.configuration.source, [1.4, 6.2, 1.4]);
+  assert.deepEqual(state.configuration.head, {
+    position: [6.25, 4.28, 1.4],
+    yaw: 90,
+  });
+  assert.equal(state.configuration.hrtfProfile, "pp96");
+  assert.equal(state.configuration.rayCount, 20_000);
   assert.ok(state.paths.length > 0);
   assert.ok(state.sampledRays.length > 0);
   assert.ok(state.stats.captures > 0);

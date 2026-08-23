@@ -17,7 +17,7 @@ const responseSeconds = 1;
 const rayCount = 20_000;
 const seed = 20260820;
 const source = [1.4, 6.2, 1.4];
-const head = { position: [6.25, 4.28, 1.4], yaw: 180 };
+const head = { position: [6.25, 4.28, 1.4], yaw: 90 };
 const halfEarSpacing = 0.09;
 const hrtfDirections = [
   [0, 0], [30, 0], [60, 0], [90, 0], [120, 0], [150, 0],
@@ -76,7 +76,7 @@ function traceEar(traceLateTail, mesh, microphone) {
     new Float64Array(DEFAULT_SCATTERING),
     0,
     0,
-    Math.PI,
+    (head.yaw * Math.PI) / 180,
     0,
     seed,
     80,
@@ -229,7 +229,7 @@ const binaural = renderBinauralEarly(
   new Float64Array(hrtfDirections.flat()),
   profile,
   256,
-  Math.PI,
+  (head.yaw * Math.PI) / 180,
   sampleRate,
   responseSeconds,
 );
@@ -259,8 +259,15 @@ const tailPack = new Float32Array(leftTail.response.length + rightTail.response.
 tailPack.set(leftTail.response);
 tailPack.set(rightTail.response, leftTail.response.length);
 const state = {
-  version: 2,
+  version: 3,
   label: "Echo pulse in a U corridor",
+  configuration: {
+    preset: base.preset,
+    source,
+    head,
+    hrtfProfile: "pp96",
+    rayCount,
+  },
   paths,
   sampledRays: leftTail.sampledRays,
   stats: {
