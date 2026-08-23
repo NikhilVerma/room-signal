@@ -1,0 +1,103 @@
+---
+import HelpCopy from "../../content/room-simulator-help.mdx";
+---
+
+<dialog id="room-simulator-help" aria-labelledby="room-help-title">
+  <form method="dialog">
+    <button type="submit" aria-label="Close help">CLOSE</button>
+  </form>
+  <h1 id="room-help-title">How to use Room / Signal</h1>
+  <div class="copy"><HelpCopy /></div>
+</dialog>
+
+<style>
+  dialog {
+    width: min(560px, calc(100vw - 40px));
+    padding: 26px;
+    border: 2px solid #20221f;
+    border-radius: 7px;
+    background: #f0efe9;
+    color: #20221f;
+    box-shadow: 0 20px 60px rgb(20 22 20 / 30%);
+    font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  dialog::backdrop {
+    background: rgb(20 22 20 / 48%);
+  }
+
+  form {
+    float: right;
+  }
+
+  button {
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 1px solid #20221f;
+    border-radius: 5px;
+    background: #fbfaf6;
+    color: #20221f;
+    box-shadow: 0 2px 4px rgb(40 42 38 / 16%);
+    font:
+      800 11px/1 "Avenir Next",
+      "Helvetica Neue",
+      Arial,
+      sans-serif;
+    letter-spacing: 0.045em;
+    cursor: pointer;
+  }
+
+  button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgb(31 34 31 / 18%);
+  }
+
+  button:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 2px 4px rgb(31 34 31 / 12%);
+  }
+
+  button:focus-visible {
+    outline: 3px solid #2877a8;
+    outline-offset: 3px;
+  }
+
+  h1 {
+    color: #20221f;
+    max-width: 430px;
+    margin: 0 0 18px;
+    font:
+      700 clamp(24px, 4vw, 34px) / 1.1 "Avenir Next",
+      "Helvetica Neue",
+      Arial,
+      sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  .copy {
+    color: #555952;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .copy :global(h2) {
+    margin: 24px 0 10px;
+    color: #20221f;
+    font:
+      700 21px/1.2 "Avenir Next",
+      "Helvetica Neue",
+      Arial,
+      sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  .copy :global(p) {
+    margin: 0 0 14px;
+    color: #555952;
+  }
+
+  .copy :global(strong) {
+    color: #20221f;
+    font-weight: 800;
+  }
+</style>
