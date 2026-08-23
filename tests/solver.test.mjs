@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { instantiate } from "../public/room-simulator/wasm/u-room.js";
+import { instantiate } from "../public/room-simulator/wasm/room-acoustics.js";
 import {
   DEFAULT_ALPHA,
   DEFAULT_SCATTERING,
@@ -12,9 +12,10 @@ import {
   solveEarlyPaths,
   synthesizeEarly,
   synthesizeTail,
-} from "../public/room-simulator/u-room-core.js";
+  tailCalibrationGain,
+} from "../public/room-simulator/room-acoustics-core.js";
 
-const bytes = await readFile(new URL("../public/room-simulator/wasm/u-room.wasm", import.meta.url));
+const bytes = await readFile(new URL("../public/room-simulator/wasm/room-acoustics.wasm", import.meta.url));
 const { renderBinauralEarly, traceLateTail, version } = await instantiate(
   await WebAssembly.compile(bytes),
 );
@@ -117,6 +118,53 @@ test("the binaural renderer follows head-relative arrival direction", () => {
   assert.ok(channelEnergy(turned, 1) > channelEnergy(turned, 0) * 20);
 });
 
+test("bundled measured head profiles preserve a strong side cue and differ from each other", async () => {
+  const profileBytes = await readFile(
+    new URL("../public/room-simulator/hrtf/hutubs-19.bin", import.meta.url),
+  );
+  const profiles = new Float32Array(
+    profileBytes.buffer,
+    profileBytes.byteOffset,
+    profileBytes.byteLength / Float32Array.BYTES_PER_ELEMENT,
+  );
+  const directions = new Float64Array([
+    [0, 0], [30, 0], [60, 0], [90, 0], [120, 0], [150, 0],
+    [180, 0], [210, 0], [240, 0], [270, 0], [300, 0], [330, 0],
+    [0, -30], [0, 30], [0, 60], [0, 90], [180, 30], [180, 60], [180, -30],
+  ].flat());
+  const profileLength = 19 * 2 * 256;
+  const renderProfile = (profileIndex) =>
+    renderBinauralEarly(
+      new Float64Array([0.01]),
+      new Float64Array([0, 1, 0]),
+      new Float64Array(8).fill(0.1),
+      directions,
+      profiles.slice(profileIndex * profileLength, (profileIndex + 1) * profileLength),
+      256,
+      0,
+      48_000,
+      0.05,
+    );
+  const first = renderProfile(0);
+  const reference = renderProfile(16);
+  const channelLength = 2_400;
+  const energy = (response, ear) =>
+    response
+      .slice(ear * channelLength, (ear + 1) * channelLength)
+      .reduce((sum, sample) => sum + sample * sample, 0);
+  assert.ok(energy(first, 0) > energy(first, 1) * 20);
+  assert.ok(energy(reference, 0) > energy(reference, 1) * 20);
+  assert.notDeepEqual(first, reference);
+});
+
+test("late-field calibration cannot bury the resolved spatial cue", () => {
+  const early = new Float32Array([0, 0.5, -0.25]);
+  const tail = new Float32Array([0, 4, -2]);
+  const gain = tailCalibrationGain(early, tail);
+  assert.ok(Math.abs(gain - 0.03952847075210474) < 1e-12);
+  assert.ok(Math.max(...tail.map((sample) => Math.abs(sample * gain))) <= 0.5 * 10 ** (-10 / 20) + 1e-7);
+});
+
 test("the early solver includes diffraction and vertical reflections", () => {
   const paths = solveEarlyPaths(config);
   assert.equal(paths.filter((path) => path.kind !== "diffraction").length, 13);
@@ -170,7 +218,18 @@ test("the first-run experiment ships with playable audio and traced state", asyn
     assert.equal(rendered.readUInt16LE(20), 3, "rendered demo must use floating-point audio");
     assert.equal(rendered.readUInt16LE(22), 2, "rendered demo must remain stereo");
   }
-  assert.equal(tailResponse.byteLength, 48_000 * Float32Array.BYTES_PER_ELEMENT);
+  assert.equal(tailResponse.byteLength, 2 * 48_000 * Float32Array.BYTES_PER_ELEMENT);
+  const tails = new Float32Array(
+    tailResponse.buffer,
+    tailResponse.byteOffset,
+    tailResponse.byteLength / Float32Array.BYTES_PER_ELEMENT,
+  );
+  assert.notDeepEqual(
+    tails.slice(0, 48_000),
+    tails.slice(48_000),
+    "headphone tail must preserve separate left- and right-ear captures",
+  );
+  assert.equal(state.version, 2);
   assert.ok(state.paths.length > 0);
   assert.ok(state.sampledRays.length > 0);
   assert.ok(state.stats.captures > 0);

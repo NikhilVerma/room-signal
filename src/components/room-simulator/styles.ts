@@ -137,17 +137,18 @@ export const styles = stylex.create({
     gridTemplateColumns: "1fr 1fr",
     marginTop: 8,
   },
-  compactSelectRow: {
+  controlField: {
     alignItems: "center",
     display: "grid",
     fontSize: 10,
     gap: 4,
     gridTemplateColumns: "1fr",
+    width: "100%",
   },
   compactSelect: {
     minHeight: 32,
   },
-  compactControlCopy: {
+  controlLabel: {
     color: "#6c706a",
     fontSize: 8,
     fontWeight: 800,
@@ -323,6 +324,9 @@ export const styles = stylex.create({
     minWidth: 36,
     padding: 0,
   },
+  wideButton: {
+    width: "100%",
+  },
   controlIcon: {
     display: "block",
     fill: "none",
@@ -434,13 +438,13 @@ export const styles = stylex.create({
     },
   },
   selectRow: {
-    alignItems: "center",
     color: "#6c706a",
     display: "grid",
     fontSize: 10,
     fontWeight: 800,
-    gap: 8,
-    gridTemplateColumns: "70px 1fr",
+    gap: 4,
+    gridTemplateColumns: "1fr",
+    width: "100%",
   },
   receiverSetup: {
     borderBottomColor: "#a6a69f",

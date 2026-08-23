@@ -749,6 +749,24 @@ export function synthesizeTail(histogram, binSeconds, tailStart, sampleRate, dur
   return output;
 }
 
+/**
+ * Keep the stochastic late field below the strongest resolved arrival.
+ *
+ * Receiver-sphere capture gives the ray histogram its decay shape, but its
+ * absolute level is not calibrated by that geometry alone. Without this
+ * boundary the synthesized tail can mask the direct and early binaural cues.
+ * A -10 dB peak ceiling preserves the audible decay while keeping resolved
+ * paths in front of the diffuse field.
+ */
+export function tailCalibrationGain(early, tail, maximumPeakRatio = 10 ** (-10 / 20)) {
+  let earlyPeak = 0;
+  let tailPeak = 0;
+  for (const sample of early) earlyPeak = Math.max(earlyPeak, Math.abs(sample));
+  for (const sample of tail) tailPeak = Math.max(tailPeak, Math.abs(sample));
+  if (earlyPeak <= 1e-12 || tailPeak <= 1e-12) return 1;
+  return Math.min(1, earlyPeak * maximumPeakRatio / tailPeak);
+}
+
 export function encodeFloatWav(samples, sampleRate) {
   const buffer = new ArrayBuffer(44 + samples.length * 4);
   const view = new DataView(buffer);

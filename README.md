@@ -10,6 +10,18 @@ The interface is currently desktop-only and supports viewports of at least 860 Ã
 
 The interface is an Astro website with a React application island and StyleX components. The acoustic solver combines exact geometric early paths with a three-dimensional Monte Carlo ray trace compiled from AssemblyScript to WebAssembly. The canvas is a top-down view of that 3D simulation.
 
+## Technology
+
+- **Astro** builds the standalone page and the version embedded in another Astro site.
+- **React** owns the interactive application state, audio controls, and room editor.
+- **StyleX** provides reusable, locally scoped components without leaking styles into a host website.
+- **panzoom** supplies familiar wheel, pinch, and empty-space panning instead of a custom camera interaction.
+- **AssemblyScript and WebAssembly** run the numeric acoustic kernel in the browser. `assembly/room-acoustics.ts` is compiled to a portable WebAssembly module; it intersects rays with arbitrary triangle meshes, transports eight frequency bands, estimates the late decay, and renders measured head responses.
+- **Web Workers** run that WebAssembly module away from the interface thread, so tracing 20,000 to 500,000 rays does not freeze the controls.
+- **Web Audio** decodes input audio and performs offline convolution. Native convolver normalization is disabled because the simulator owns the response level.
+
+The AssemblyScript entry point used to be called `u-room.ts` because the first prototype only had a U-shaped room. That name became false once all presets shared the same mesh tracer. The engine is now `assembly/room-acoustics.ts`; room-specific mesh construction stays in `public/room-simulator/room-acoustics-core.js`.
+
 ## What works
 
 - U-shaped corridor, shoebox, echo hall, cylinder, sphere, and ring rooms
@@ -27,7 +39,7 @@ The interface is an Astro website with a React application island and StyleX com
 
 Every preset uses the same accelerated triangle-mesh tracer. Curved rooms use dense faceted meshes; mesh resolution and ray count are independent approximation controls.
 
-Headphone mode applies a measured head-related response to every direct and early path according to its arrival direction and the listener's head angle. The current compact profile pack contains 19 measured directions per head, so the renderer selects the nearest direction. The diffuse late tail remains profile-neutral in this first implementation. See `public/room-simulator/hrtf/NOTICE.md` for data provenance and attribution.
+Headphone mode applies a measured head-related response to every direct and early path according to its arrival direction and the listener's head angle. The current compact profile pack contains 19 measured directions per head, so the renderer selects the nearest direction. The late field is traced separately at the left and right ear positions. It is stereo but does not yet apply a measured head response to every stochastic late arrival. See `public/room-simulator/hrtf/NOTICE.md` for data provenance and attribution.
 
 ## Run it
 
@@ -45,7 +57,7 @@ npm test
 npm run build
 ```
 
-Recompile the WebAssembly solver after changing `assembly/u-room.ts`:
+Recompile the WebAssembly solver after changing `assembly/room-acoustics.ts`:
 
 ```sh
 npm run build:wasm

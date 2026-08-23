@@ -131,6 +131,18 @@ const DEFAULT_RECEIVERS: Record<Channel, Device> = {
   R: { x: 6.35, y: 4.12, z: 1.4, yaw: 180 },
 };
 
+const HALF_EAR_SPACING_METRES = 0.09;
+
+function headphoneEarPositions(head: Device): Record<Channel, Vec3> {
+  const yaw = (head.yaw * Math.PI) / 180;
+  const leftX = -Math.sin(yaw) * HALF_EAR_SPACING_METRES;
+  const leftY = Math.cos(yaw) * HALF_EAR_SPACING_METRES;
+  return {
+    L: [head.x + leftX, head.y + leftY, head.z],
+    R: [head.x - leftX, head.y - leftY, head.z],
+  };
+}
+
 function defaultDevices(preset: Preset) {
   if (preset === "echo-hall") {
     return {
@@ -154,12 +166,14 @@ function HardwareButton({
   tone = "light",
   selected = false,
   icon = false,
+  wide = false,
   children,
   ...props
 }: ComponentPropsWithRef<"button"> & {
   tone?: "light" | "dark" | "orange" | "blue";
   selected?: boolean;
   icon?: boolean;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const isTab = props.role === "tab";
@@ -174,12 +188,28 @@ function HardwareButton({
         selected && styles.selectedButton,
         tone === "blue" && selected && styles.selectedBlueButton,
         icon && styles.iconButton,
+        wide && styles.wideButton,
       )}
       aria-pressed={!isTab && selected ? true : undefined}
       aria-selected={isTab ? selected : undefined}
     >
       {children}
     </button>
+  );
+}
+
+function SelectControl({
+  label,
+  children,
+  ...props
+}: ComponentPropsWithRef<"select"> & { label: ReactNode }) {
+  return (
+    <label {...stylex.props(styles.controlField)}>
+      <span {...stylex.props(styles.controlLabel)}>{label}</span>
+      <select {...props} {...stylex.props(styles.input)}>
+        {children}
+      </select>
+    </label>
   );
 }
 
@@ -220,18 +250,15 @@ function DirectionFields({
   return (
     <fieldset {...stylex.props(styles.fieldset)}>
       <legend {...stylex.props(styles.legend)}>Direction</legend>
-      <label {...stylex.props(styles.selectRow)}>
-        Pickup
-        <select
-          {...stylex.props(styles.input)}
-          name="pickup-pattern"
-          value={pattern}
-          onChange={(event) => onPattern(event.target.value as Pattern)}
-        >
-          <option value="omni">Omnidirectional</option>
-          <option value="cardioid">Cardioid</option>
-        </select>
-      </label>
+      <SelectControl
+        label="Pickup"
+        name="pickup-pattern"
+        value={pattern}
+        onChange={(event) => onPattern(event.target.value as Pattern)}
+      >
+        <option value="omni">Omnidirectional</option>
+        <option value="cardioid">Cardioid</option>
+      </SelectControl>
       <label {...stylex.props(styles.selectRow)}>
         Angle
         <input
@@ -274,6 +301,7 @@ function RoomPicker({ preset, onChange }: { preset: Preset; onChange: (preset: P
     <div ref={menuRef} {...stylex.props(styles.roomMenu)}>
       <HardwareButton
         ref={triggerRef}
+        wide
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls="room-preset-list"
@@ -326,21 +354,18 @@ function RoomPicker({ preset, onChange }: { preset: Preset; onChange: (preset: P
 
 function QualitySelector({ value, onChange }: { value: number; onChange: (rays: number) => void }) {
   return (
-    <label {...stylex.props(styles.compactSelectRow)}>
-      <span {...stylex.props(styles.compactControlCopy)}>QUALITY</span>
-      <select
-        {...stylex.props(styles.input, styles.compactSelect)}
-        name="simulation-quality"
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-      >
-        {QUALITIES.map((quality) => (
-          <option key={quality.rays} value={quality.rays}>
-            {quality.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <SelectControl
+      label="QUALITY"
+      name="simulation-quality"
+      value={value}
+      onChange={(event) => onChange(Number(event.target.value))}
+    >
+      {QUALITIES.map((quality) => (
+        <option key={quality.rays} value={quality.rays}>
+          {quality.label}
+        </option>
+      ))}
+    </SelectControl>
   );
 }
 
@@ -509,36 +534,30 @@ function ReceiverPanel({
         </span>
       </div>
       <div {...stylex.props(styles.receiverSetup)}>
-        <label {...stylex.props(styles.selectRow)}>
-          Output
-          <select
-            {...stylex.props(styles.input)}
-            name="output-mode"
-            value={outputMode}
-            disabled={rendering}
-            onChange={(event) => onOutputMode(event.target.value as OutputMode)}
-          >
-            <option value="headphones">Headphones</option>
-            <option value="microphones">Stereo microphones</option>
-          </select>
-        </label>
+        <SelectControl
+          label="Output"
+          name="output-mode"
+          value={outputMode}
+          disabled={rendering}
+          onChange={(event) => onOutputMode(event.target.value as OutputMode)}
+        >
+          <option value="headphones">Headphones</option>
+          <option value="microphones">Stereo microphones</option>
+        </SelectControl>
         {headphones && (
-          <label {...stylex.props(styles.selectRow)}>
-            Head model
-            <select
-              {...stylex.props(styles.input)}
-              name="head-profile"
-              value={hrtfProfile}
-              disabled={rendering}
-              onChange={(event) => onHrtfProfile(event.target.value)}
-            >
-              {HRTF_PROFILES.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectControl
+            label="Head model"
+            name="head-profile"
+            value={hrtfProfile}
+            disabled={rendering}
+            onChange={(event) => onHrtfProfile(event.target.value)}
+          >
+            {HRTF_PROFILES.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.label}
+              </option>
+            ))}
+          </SelectControl>
         )}
       </div>
       {!headphones && (
@@ -1096,7 +1115,7 @@ function runWorker(
   onProgress: (message: string) => void,
 ): Promise<Simulation> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker("/room-simulator/u-room-worker.js", {
+    const worker = new Worker("/room-simulator/room-acoustics-worker.js", {
       type: "module",
     });
     worker.onmessage = ({
@@ -1125,7 +1144,7 @@ function runHeadProfileWorker(
   onProgress: (message: string) => void,
 ): Promise<{ left: Float32Array; right: Float32Array }> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker("/room-simulator/u-room-worker.js", {
+    const worker = new Worker("/room-simulator/room-acoustics-worker.js", {
       type: "module",
     });
     worker.onmessage = ({
@@ -1312,17 +1331,20 @@ export default function RoomSimulator() {
         const demoAudio = new File([sourceBlob], "Echo pulse · built-in demo.wav", {
           type: "audio/wav",
         });
-        const tail = new Float32Array(tailBuffer);
+        const tailPack = new Float32Array(tailBuffer);
+        const stereoTail = tailPack.length === 96_000;
+        const leftTail = stereoTail ? tailPack.slice(0, 48_000) : tailPack;
+        const rightTail = stereoTail ? tailPack.slice(48_000) : tailPack;
         const simulation: Simulation = {
-          early: new Float32Array(tail.length),
-          tail,
-          combined: new Float32Array(tail.length),
+          early: new Float32Array(leftTail.length),
+          tail: leftTail,
+          combined: new Float32Array(leftTail.length),
           paths: demo.paths,
           sampledRays: demo.sampledRays,
           stats: demo.stats,
         };
         setAudio(demoAudio);
-        setSimulations({ L: simulation, R: simulation });
+        setSimulations({ L: simulation, R: { ...simulation, tail: rightTail } });
         setPlayback({
           combinedUrl: "/room-simulator/demo/combined.wav",
           earlyUrl: "/room-simulator/demo/early.wav",
@@ -1522,25 +1544,48 @@ export default function RoomSimulator() {
 
       if (outputMode === "headphones") {
         const head = receivers.L;
-        const headSimulation = await runWorker(
-          {
-            ...shared,
-            channel: "HEAD",
-            outputMode,
-            hrtfProfile,
-            microphone: [head.x, head.y, head.z],
-            microphoneYaw: head.yaw,
-          },
-          (message) => setStatus(message),
-        );
+        const ears = headphoneEarPositions(head);
+        const [headSimulation, leftEarSimulation, rightEarSimulation] = await Promise.all([
+          runWorker(
+            {
+              ...shared,
+              channel: "HEAD",
+              outputMode,
+              hrtfProfile,
+              microphone: [head.x, head.y, head.z],
+              microphoneYaw: head.yaw,
+            },
+            (message) => setStatus(message),
+          ),
+          ...(["L", "R"] as const).map((channel) =>
+            runWorker(
+              {
+                ...shared,
+                channel: `EAR ${channel}`,
+                outputMode: "microphones",
+                microphone: ears[channel],
+                microphoneYaw: head.yaw,
+              },
+              (message) => setStatus(message),
+            ),
+          ),
+        ]);
         if (!headSimulation.binauralEarly)
           throw new Error("The headphone response was not generated");
-        leftSimulation = headSimulation;
-        rightSimulation = headSimulation;
+        leftSimulation = {
+          ...headSimulation,
+          tail: leftEarSimulation.tail,
+          stats: leftEarSimulation.stats,
+        };
+        rightSimulation = {
+          ...headSimulation,
+          tail: rightEarSimulation.tail,
+          stats: rightEarSimulation.stats,
+        };
         leftEarlyResponse = headSimulation.binauralEarly.left;
         rightEarlyResponse = headSimulation.binauralEarly.right;
-        leftTailResponse = headSimulation.tail;
-        rightTailResponse = headSimulation.tail;
+        leftTailResponse = leftEarSimulation.tail;
+        rightTailResponse = rightEarSimulation.tail;
       } else {
         [leftSimulation, rightSimulation] = await Promise.all(
           (
@@ -1588,10 +1633,10 @@ export default function RoomSimulator() {
         diffractionCount: paths.filter((path) => path.kind === "diffraction").length,
         captures:
           outputMode === "headphones"
-            ? leftSimulation.stats.captures
+            ? leftSimulation.stats.captures + rightSimulation.stats.captures
             : leftSimulation.stats.captures + rightSimulation.stats.captures,
         rt60: `${(outputMode === "headphones"
-          ? leftSimulation.stats.rt60
+          ? (leftSimulation.stats.rt60 + rightSimulation.stats.rt60) / 2
           : (leftSimulation.stats.rt60 + rightSimulation.stats.rt60) / 2
         ).toFixed(2)} s`,
         renderTime: `${((performance.now() - started) / 1000).toFixed(1)} s`,
@@ -1612,7 +1657,8 @@ export default function RoomSimulator() {
   const applyHeadProfile = async (nextProfile: string) => {
     setHrtfProfile(nextProfile);
     const cached = simulations?.L;
-    if (!audio || !cached || outputMode !== "headphones" || rendering) {
+    const cachedRight = simulations?.R;
+    if (!audio || !cached || !cachedRight || outputMode !== "headphones" || rendering) {
       invalidate("Head model changed · ready to render");
       return;
     }
@@ -1646,12 +1692,14 @@ export default function RoomSimulator() {
         binauralEarly.left,
         binauralEarly.right,
         cached.tail,
-        cached.tail,
+        cachedRight.tail,
         sampleRate,
       );
       if (profileRequestRef.current !== request) return;
-      const updated = { ...cached, binauralEarly };
-      setSimulations({ L: updated, R: updated });
+      setSimulations({
+        L: { ...cached, binauralEarly },
+        R: { ...cachedRight, binauralEarly },
+      });
       setPlayback((current) =>
         current
           ? {

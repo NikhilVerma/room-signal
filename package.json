@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "astro build",
-    "build:wasm": "asc assembly/u-room.ts --target release --outFile public/room-simulator/wasm/u-room.wasm --bindings raw",
+    "build:wasm": "asc assembly/room-acoustics.ts --target release --outFile public/room-simulator/wasm/room-acoustics.wasm --bindings raw",
     "demo:source": "node scripts/generate-demo-source.mjs",
+    "demo:render": "node scripts/generate-demo-render.mjs",
     "dev": "astro dev",
     "sync:astro": "bash scripts/sync-to-astro-host.sh",
     "test": "node --test tests/*.test.mjs",

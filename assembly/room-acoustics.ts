@@ -1,3 +1,14 @@
+/**
+ * Shared numerical kernel for every Room / Signal preset.
+ *
+ * The browser-side geometry code turns shoeboxes, corridors, curved rooms,
+ * rings, and echo halls into the same closed triangle-mesh representation.
+ * This module therefore knows nothing about a particular floor plan. It
+ * performs the expensive, reusable work: accelerated ray intersections,
+ * frequency-dependent energy transport, decay statistics, and measured
+ * head-response rendering.
+ */
+
 const PI: f64 = Math.PI;
 const C: f64 = 343.0;
 const BAND_COUNT: i32 = 8;
@@ -24,6 +35,9 @@ class Rng {
     return <f64>value / 4294967296.0;
   }
 }
+
+// The older planar prototype used these helpers directly. They remain here
+// for compatibility, while all current room presets use the mesh tracer below.
 
 @inline
 function cross2(ax: f64, ay: f64, bx: f64, by: f64): f64 {
@@ -267,6 +281,15 @@ function schroederRt60(histogram: Float64Array, binCount: i32, binSeconds: f64):
 }
 
 /**
+ * Trace the diffuse late field through an arbitrary closed triangle mesh.
+ *
+ * Each ray carries eight energy bands through one geometric path. A single
+ * importance-sampled scattering decision chooses its outgoing direction at a
+ * bounce, while weights preserve each band's own scattering coefficient.
+ * Surface absorption and ISO 9613-1 air attenuation remove energy as the ray
+ * travels. A small receiver sphere records Monte Carlo energy estimates; it
+ * does not calibrate absolute playback level by itself.
+ *
  * Return header + 8-band histogram + 8-band standard error + sampled ray paths.
  * Header: captures, binSeconds, tailStart, radius, normalization, rt60,
  *         rayCount, binCount, sampleCount, maxSamplePoints.
@@ -482,6 +505,8 @@ export function traceLateTail(
   return output;
 }
 
+// Reconstruct one broadband path filter from its octave-band amplitudes before
+// convolving it with the measured response for the selected arrival direction.
 function fillBinauralBandFilters(sampleRate: f64, filterLength: i32): Float64Array {
   const lowpassCount = BAND_COUNT - 1;
   const lowpasses = new Float64Array(lowpassCount * filterLength);
@@ -523,8 +548,10 @@ function fillBinauralBandFilters(sampleRate: f64, filterLength: i32): Float64Arr
 }
 
 /**
- * Build a stereo early room impulse response by filtering every geometric
- * path with the nearest measured head-related impulse response.
+ * Build a stereo early room impulse response by filtering every resolved
+ * geometric path with the nearest measured head-related impulse response.
+ * Head rotation changes only this projection, so switching a profile or
+ * turning the head can reuse the cached room paths instead of retracing rays.
  *
  * Layouts:
  * - directions: [path][x,y,z], pointing from the listener toward the arrival

@@ -10,6 +10,27 @@ import HelpCopy from "../../content/room-simulator-help.mdx";
   <div class="copy"><HelpCopy /></div>
 </dialog>
 
+<script>
+  const storageKey = "room-signal:help-dismissed:v1";
+  const dialog = document.getElementById("room-simulator-help") as HTMLDialogElement | null;
+
+  if (dialog) {
+    try {
+      if (localStorage.getItem(storageKey) !== "true" && !dialog.open) dialog.showModal();
+    } catch {
+      if (!dialog.open) dialog.showModal();
+    }
+
+    dialog.addEventListener("close", () => {
+      try {
+        localStorage.setItem(storageKey, "true");
+      } catch {
+        // Storage can be unavailable in hardened private-browsing modes.
+      }
+    });
+  }
+</script>
+
 <style>
   dialog {
     width: min(560px, calc(100vw - 40px));

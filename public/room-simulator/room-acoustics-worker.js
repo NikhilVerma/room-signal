@@ -1,14 +1,15 @@
-import { instantiate } from "./wasm/u-room.js";
+import { instantiate } from "./wasm/room-acoustics.js";
 import {
   createRoomMesh,
   solveEarlyPaths,
   solveMeshEarlyPaths,
   synthesizeEarly,
   synthesizeTail,
-} from "./u-room-core.js";
+  tailCalibrationGain,
+} from "./room-acoustics-core.js";
 
 const wasm = WebAssembly.compileStreaming(
-  fetch(new URL("./wasm/u-room.wasm", import.meta.url)),
+  fetch(new URL("./wasm/room-acoustics.wasm", import.meta.url)),
 ).then((module) => instantiate(module));
 
 const HRTF_PROFILE_IDS = [
@@ -174,6 +175,10 @@ self.onmessage = async ({ data: config }) => {
       config.durationSeconds,
       config.seed,
     );
+    const tailGain = tailCalibrationGain(early, tail);
+    if (tailGain < 1) {
+      for (let index = 0; index < tail.length; index += 1) tail[index] *= tailGain;
+    }
     const combined = new Float32Array(early.length);
     for (let index = 0; index < combined.length; index += 1)
       combined[index] = early[index] + tail[index];

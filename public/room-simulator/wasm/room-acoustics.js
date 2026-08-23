@@ -18,7 +18,7 @@ export async function instantiate(module, imports = {}) {
   const memory = exports.memory || imports.env.memory;
   const adaptedExports = Object.setPrototypeOf({
     traceLateTail(vertices, triangles, materials, bvhBounds, bvhMeta, sourceX, sourceY, sourceZ, micX, micY, micZ, alpha, durationSeconds, rayCount, receiverRadius, binMilliseconds, tailStartSeconds, scattering, sourceYawRadians, sourceCardioidAmount, microphoneYawRadians, microphoneCardioidAmount, seed, maxBounces) {
-      // room-simulator/assembly/u-room/traceLateTail(~lib/typedarray/Float64Array, ~lib/typedarray/Int32Array, ~lib/typedarray/Int32Array, ~lib/typedarray/Float64Array, ~lib/typedarray/Int32Array, f64, f64, f64, f64, f64, f64, ~lib/typedarray/Float64Array, f64, i32, f64, f64, f64, ~lib/typedarray/Float64Array, f64, f64, f64, f64, u32, i32?) => ~lib/typedarray/Float64Array
+      // assembly/room-acoustics/traceLateTail(~lib/typedarray/Float64Array, ~lib/typedarray/Int32Array, ~lib/typedarray/Int32Array, ~lib/typedarray/Float64Array, ~lib/typedarray/Int32Array, f64, f64, f64, f64, f64, f64, ~lib/typedarray/Float64Array, f64, i32, f64, f64, f64, ~lib/typedarray/Float64Array, f64, f64, f64, f64, u32, i32?) => ~lib/typedarray/Float64Array
       vertices = __retain(__lowerTypedArray(Float64Array, 7, 3, vertices) || __notnull());
       triangles = __retain(__lowerTypedArray(Int32Array, 8, 2, triangles) || __notnull());
       materials = __retain(__lowerTypedArray(Int32Array, 8, 2, materials) || __notnull());
@@ -39,7 +39,7 @@ export async function instantiate(module, imports = {}) {
       }
     },
     renderBinauralEarly(delays, directions, bandAmplitudes, hrirDirections, hrirSamples, hrirLength, headYawRadians, sampleRate, durationSeconds) {
-      // room-simulator/assembly/u-room/renderBinauralEarly(~lib/typedarray/Float64Array, ~lib/typedarray/Float64Array, ~lib/typedarray/Float64Array, ~lib/typedarray/Float64Array, ~lib/typedarray/Float32Array, i32, f64, f64, f64) => ~lib/typedarray/Float32Array
+      // assembly/room-acoustics/renderBinauralEarly(~lib/typedarray/Float64Array, ~lib/typedarray/Float64Array, ~lib/typedarray/Float64Array, ~lib/typedarray/Float64Array, ~lib/typedarray/Float32Array, i32, f64, f64, f64) => ~lib/typedarray/Float32Array
       delays = __retain(__lowerTypedArray(Float64Array, 7, 3, delays) || __notnull());
       directions = __retain(__lowerTypedArray(Float64Array, 7, 3, directions) || __notnull());
       bandAmplitudes = __retain(__lowerTypedArray(Float64Array, 7, 3, bandAmplitudes) || __notnull());

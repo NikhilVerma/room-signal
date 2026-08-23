@@ -10,10 +10,10 @@ The public route hydrates one React island. Audio decoding and convolution use t
 
 1. Each preset generates a closed triangle mesh. A bounding-volume hierarchy accelerates nearest-triangle queries.
 2. JavaScript solves direct sound and first-order reflections against curved-room meshes. Planar rooms retain image-source reflections and the bounded corner path.
-3. The AssemblyScript WebAssembly module traces the late field through the same mesh in three dimensions.
+3. `assembly/room-acoustics.ts` is compiled from AssemblyScript to WebAssembly. It traces the late field through the same mesh in three dimensions; the module is shared by every room preset.
 4. Each ray carries eight energy bands. One scalar scattering decision changes its direction at a surface. Each triangle references a material slot that supplies absorption and scattering loss.
-5. The worker synthesizes separate early and late room responses and returns their sum.
-6. In headphone mode, the WebAssembly module rotates each early path into head-local coordinates, selects the nearest measured HUTUBS direction, and accumulates separate left- and right-ear responses. The late tail remains shared and profile-neutral.
+5. The worker synthesizes separate early and late room responses. Because receiver-sphere capture does not establish an absolute level, it keeps the stochastic tail peak below the strongest resolved arrival before returning their sum.
+6. In headphone mode, the WebAssembly module rotates each early path into head-local coordinates, selects the nearest measured HUTUBS direction, and accumulates separate left- and right-ear responses. The ray tracer measures the late field independently at the two ear positions, so the late response is stereo rather than a centered mono tail.
    Changing the head profile reuses the cached paths and late tail; only the binaural early response and output audio are rebuilt.
 7. An offline Web Audio graph convolves the selected output response with the input sound. Native convolver normalization is disabled so the solver controls level.
 8. The headphone ears or stereo microphones become left and right channels in a 32-bit floating-point WAV file.
