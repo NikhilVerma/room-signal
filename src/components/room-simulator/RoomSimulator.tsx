@@ -33,13 +33,13 @@ type AcousticPath = {
 };
 
 type Simulation = {
-  early: Float32Array;
-  tail: Float32Array;
-  combined: Float32Array;
+  early: Float32Array<ArrayBuffer>;
+  tail: Float32Array<ArrayBuffer>;
+  combined: Float32Array<ArrayBuffer>;
   paths: AcousticPath[];
   sampledRays: Array<{ points: Vec3[] }>;
   stats: { captures: number; rt60: number };
-  binauralEarly?: { left: Float32Array; right: Float32Array };
+  binauralEarly?: { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer> };
 };
 
 type Playback = {
@@ -1059,7 +1059,7 @@ function ExperimentTransport({
   );
 }
 
-function encodeStereoWav(left: Float32Array, right: Float32Array, sampleRate: number) {
+function encodeStereoWav(left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>, sampleRate: number) {
   const frames = Math.max(left.length, right.length);
   const buffer = new ArrayBuffer(44 + frames * 8);
   const view = new DataView(buffer);
@@ -1101,7 +1101,11 @@ async function decodeMono(file: File, sampleRate: number) {
   }
 }
 
-async function convolve(input: Float32Array, response: Float32Array, sampleRate: number) {
+async function convolve(
+  input: Float32Array<ArrayBuffer>,
+  response: Float32Array<ArrayBuffer>,
+  sampleRate: number,
+) {
   const context = new OfflineAudioContext(1, input.length + response.length - 1, sampleRate);
   const inputBuffer = context.createBuffer(1, input.length, sampleRate);
   inputBuffer.copyToChannel(input, 0);
@@ -1149,7 +1153,7 @@ function runWorker(
 function runHeadProfileWorker(
   config: Record<string, unknown>,
   onProgress: (message: string) => void,
-): Promise<{ left: Float32Array; right: Float32Array }> {
+): Promise<{ left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer> }> {
   return new Promise((resolve, reject) => {
     const worker = new Worker("/room-simulator/room-acoustics-worker.js", {
       type: "module",
@@ -1159,7 +1163,7 @@ function runHeadProfileWorker(
     }: MessageEvent<{
       type: string;
       message?: string;
-      binauralEarly?: { left: Float32Array; right: Float32Array };
+      binauralEarly?: { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer> };
     }>) => {
       if (data.type === "progress" && data.message) onProgress(data.message);
       if (data.type === "head-profile-complete" && data.binauralEarly) {
@@ -1179,7 +1183,7 @@ function runHeadProfileWorker(
   });
 }
 
-function audioUrl(left: Float32Array, right: Float32Array, sampleRate: number) {
+function audioUrl(left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>, sampleRate: number) {
   return URL.createObjectURL(
     new Blob([encodeStereoWav(left, right, sampleRate)], { type: "audio/wav" }),
   );
@@ -1312,7 +1316,7 @@ export default function RoomSimulator() {
   });
   const urlsRef = useRef<string[]>([]);
   const runButtonRef = useRef<HTMLButtonElement>(null);
-  const decodedAudioRef = useRef<{ file: File; samples: Float32Array } | null>(null);
+  const decodedAudioRef = useRef<{ file: File; samples: Float32Array<ArrayBuffer> } | null>(null);
   const profileRequestRef = useRef(0);
   const userSelectedAudioRef = useRef(false);
 
@@ -1469,14 +1473,14 @@ export default function RoomSimulator() {
   };
 
   const renderPlaybackAudio = async (
-    input: Float32Array,
-    leftEarlyResponse: Float32Array,
-    rightEarlyResponse: Float32Array,
-    leftTailResponse: Float32Array,
-    rightTailResponse: Float32Array,
+    input: Float32Array<ArrayBuffer>,
+    leftEarlyResponse: Float32Array<ArrayBuffer>,
+    rightEarlyResponse: Float32Array<ArrayBuffer>,
+    leftTailResponse: Float32Array<ArrayBuffer>,
+    rightTailResponse: Float32Array<ArrayBuffer>,
     sampleRate: number,
   ) => {
-    const combineResponses = (early: Float32Array, tail: Float32Array) =>
+    const combineResponses = (early: Float32Array<ArrayBuffer>, tail: Float32Array<ArrayBuffer>) =>
       Float32Array.from(early, (sample, index) => sample + tail[index]);
     const [leftCombined, rightCombined, leftEarly, rightEarly, leftTail, rightTail] =
       await Promise.all([
@@ -1495,7 +1499,7 @@ export default function RoomSimulator() {
       peak = Math.max(peak, Math.abs(sample));
     });
     const gain = 0.891250938 / peak;
-    const normalize = (samples: Float32Array) =>
+    const normalize = (samples: Float32Array<ArrayBuffer>) =>
       Float32Array.from(samples, (sample) => sample * gain);
     const combinedL = normalize(leftCombined);
     const combinedR = normalize(rightCombined);
@@ -1506,7 +1510,7 @@ export default function RoomSimulator() {
       audioUrl(normalize(leftTail), normalize(rightTail), sampleRate),
     ];
     urlsRef.current = urls;
-    const meter = (samples: Float32Array) => {
+    const meter = (samples: Float32Array<ArrayBuffer>) => {
       let channelPeak = 0;
       samples.forEach((sample) => {
         channelPeak = Math.max(channelPeak, Math.abs(sample));
@@ -1551,10 +1555,10 @@ export default function RoomSimulator() {
       };
       let leftSimulation: Simulation;
       let rightSimulation: Simulation;
-      let leftEarlyResponse: Float32Array;
-      let rightEarlyResponse: Float32Array;
-      let leftTailResponse: Float32Array;
-      let rightTailResponse: Float32Array;
+      let leftEarlyResponse: Float32Array<ArrayBuffer>;
+      let rightEarlyResponse: Float32Array<ArrayBuffer>;
+      let leftTailResponse: Float32Array<ArrayBuffer>;
+      let rightTailResponse: Float32Array<ArrayBuffer>;
 
       if (outputMode === "headphones") {
         const head = receivers.L;
